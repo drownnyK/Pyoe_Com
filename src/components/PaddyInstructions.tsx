@@ -1,3 +1,6 @@
+"use client";
+
+import Link from "next/link";
 import { Card, CardContent } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
@@ -18,11 +21,7 @@ interface Guide {
   verified: boolean;
 }
 
-interface PaddyInstructionsProps {
-  onGuideClick?: () => void;
-}
-
-export function PaddyInstructions({ onGuideClick }: PaddyInstructionsProps) {
+export function PaddyInstructions() {
   const [selectedType, setSelectedType] = useState<string>("all");
   
   // Simulating admin user
@@ -141,11 +140,8 @@ export function PaddyInstructions({ onGuideClick }: PaddyInstructionsProps) {
       {/* Instruction Cards */}
       <div className="p-6 space-y-6">
         {filteredGuides.map((guide) => (
-          <Card 
-            key={guide.id} 
-            onClick={onGuideClick}
-            className="border-4 border-gray-300 hover:border-[#16a34a] cursor-pointer active:scale-98 transition-all"
-          >
+          <Link key={guide.id} href="/paddy/guide" className="block">
+            <Card className="border-4 border-gray-300 hover:border-[#16a34a] cursor-pointer active:scale-98 transition-all">
             <CardContent className="p-6">
               {/* Title */}
               <div className="flex items-start justify-between mb-4">
@@ -204,6 +200,7 @@ export function PaddyInstructions({ onGuideClick }: PaddyInstructionsProps) {
               </div>
             </CardContent>
           </Card>
+          </Link>
         ))}
       </div>
 

@@ -1,3 +1,6 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element -- intentional <img> fallback for arbitrary URLs */
 import React, { useState } from 'react'
 
 const ERROR_IMG_SRC =

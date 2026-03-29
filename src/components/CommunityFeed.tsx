@@ -1,9 +1,11 @@
+"use client";
+
 import { useState } from "react";
 import { Users, ThumbsUp, ThumbsDown, MessageCircle, Shield, Filter } from "lucide-react";
 import { Card, CardContent, CardHeader } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "./ui/tabs";
 
 interface Comment {
   id: string;

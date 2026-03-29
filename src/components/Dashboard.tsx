@@ -1,12 +1,10 @@
+"use client";
+
+import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { Card, CardContent } from "./ui/card";
 
-interface DashboardProps {
-  onNavigateToPest?: () => void;
-  onNavigateToGuides?: () => void;
-}
-
-export function Dashboard({ onNavigateToPest, onNavigateToGuides }: DashboardProps) {
+export function Dashboard() {
   const forecastDays = [
     { day: "တနင်္ဂနွေ", dayEn: "Sun", temp: "32°", icon: "☀️" },
     { day: "တနင်္လာ", dayEn: "Mon", temp: "31°", icon: "🌤️" },
@@ -69,10 +67,8 @@ export function Dashboard({ onNavigateToPest, onNavigateToGuides }: DashboardPro
         {/* Two massive square cards side-by-side */}
         <div className="grid grid-cols-2 gap-5">
           {/* Pest Scan Button */}
-          <Card 
-            onClick={onNavigateToPest}
-            className="border-4 border-[#1B4332] hover:shadow-xl cursor-pointer active:scale-98 transition-all bg-[#F8FAFC]"
-          >
+          <Link href="/scanner" className="block">
+            <Card className="border-4 border-[#1B4332] hover:shadow-xl cursor-pointer active:scale-98 transition-all bg-[#F8FAFC]">
             <CardContent className="p-6 flex flex-col items-center justify-center min-h-[220px]">
               {/* Woodcut-style Beetle Icon */}
               <div className="w-20 h-20 bg-[#1B4332] rounded-2xl flex items-center justify-center mb-4">
@@ -93,12 +89,11 @@ export function Dashboard({ onNavigateToPest, onNavigateToGuides }: DashboardPro
               <p className="text-base text-gray-600 text-center">Pest Scan</p>
             </CardContent>
           </Card>
+          </Link>
 
           {/* Community Guides Button */}
-          <Card 
-            onClick={onNavigateToGuides}
-            className="border-4 border-[#1B4332] hover:shadow-xl cursor-pointer active:scale-98 transition-all bg-[#F8FAFC]"
-          >
+          <Link href="/paddy" className="block">
+            <Card className="border-4 border-[#1B4332] hover:shadow-xl cursor-pointer active:scale-98 transition-all bg-[#F8FAFC]">
             <CardContent className="p-6 flex flex-col items-center justify-center min-h-[220px]">
               {/* Woodcut-style Grain Sack Icon */}
               <div className="w-20 h-20 bg-[#1B4332] rounded-2xl flex items-center justify-center mb-4">
@@ -116,6 +111,7 @@ export function Dashboard({ onNavigateToPest, onNavigateToGuides }: DashboardPro
               <p className="text-base text-gray-600 text-center">Community Guides</p>
             </CardContent>
           </Card>
+          </Link>
         </div>
 
         {/* Growing Season Info */}

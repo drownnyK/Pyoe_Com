@@ -1,3 +1,5 @@
+"use client";
+
 import { Settings, Bell, Cloud, BookOpen, AlertTriangle, MessageCircle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Switch } from "./ui/switch";

@@ -1,13 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { formatDistanceToNow } from "date-fns";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Card, CardContent } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 
+interface GuideRow {
+  title: string;
+  titleEn: string;
+  upvotes: number;
+  rating: number;
+  advice: string;
+  adviceEn: string;
+}
+
 interface Comment {
-  id: number;
+  id: string;
   author: string;
   content: string;
   contentEn: string;
@@ -15,44 +26,103 @@ interface Comment {
   timePosted: string;
 }
 
-export function DetailedGuide() {
+export function DetailedGuide({ slug }: { slug: string }) {
   const [userComment, setUserComment] = useState("");
   const [selectedEmoji, setSelectedEmoji] = useState<number | null>(null);
-  const [hasVoted, setHasVoted] = useState<'up' | 'down' | null>(null);
+  const [hasVoted, setHasVoted] = useState<"up" | "down" | null>(null);
+  const [guide, setGuide] = useState<GuideRow | null>(null);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [loadState, setLoadState] = useState<"loading" | "ok" | "error">(
+    "loading",
+  );
+  const [submitting, setSubmitting] = useState(false);
 
-  const guide = {
-    title: "ရွှေဘိုပေါစန်",
-    titleEn: "Shwebo Pawsan - Complete Growing Guide",
-    upvotes: 120,
-    rating: 4.8
-  };
-
-  const comments: Comment[] = [
-    {
-      id: 1,
-      author: "U Tin Maung",
-      content: "အရမ်းကောင်းတဲ့ အကြံပြုချက်ပါ။ စမ်းသုံးကြည့်ပြီး အောင်မြင်ပါတယ်။",
-      contentEn: "Excellent advice! I tried it and it worked well.",
-      verified: true,
-      timePosted: "၂ ရက် အရင်က"
-    },
-    {
-      id: 2,
-      author: "Daw Aye Aye",
-      content: "အပူချိန် ၃၅ ဒဂရီအထက်တက်ရင် မြေသြဇာပေးချိန်ကို ပြောင်းလဲရမလား?",
-      contentEn: "Should I adjust fertilizer timing if temperature exceeds 35°C?",
-      verified: false,
-      timePosted: "၁ ရက် အရင်က"
-    },
-    {
-      id: 3,
-      author: "U Kyaw Htun",
-      content: "အပူချိန်မြင့်ရင် မနက်စောစောပဲ ပေးသင့်ပါတယ်။ နေ့လည်မှာ ရှောင်ပါ။",
-      contentEn: "For high temperatures, apply in early morning. Avoid midday.",
-      verified: true,
-      timePosted: "၁ ရက် အရင်က"
+  const loadGuide = useCallback(async () => {
+    const res = await fetch(`/api/guides/${encodeURIComponent(slug)}`);
+    if (!res.ok) {
+      setLoadState("error");
+      return;
     }
-  ];
+    const g = await res.json();
+    setGuide({
+      title: g.title,
+      titleEn: g.titleEn,
+      upvotes: g.upvotes,
+      rating: g.rating,
+      advice: g.advice,
+      adviceEn: g.adviceEn,
+    });
+    setLoadState("ok");
+  }, [slug]);
+
+  const loadComments = useCallback(async () => {
+    const res = await fetch(`/api/guides/${encodeURIComponent(slug)}/comments`);
+    if (!res.ok) return;
+    const rows = await res.json();
+    setComments(
+      rows.map(
+        (c: {
+          id: string;
+          authorName: string;
+          content: string;
+          contentEn: string;
+          verified: boolean;
+          createdAt: string;
+        }) => ({
+          id: c.id,
+          author: c.authorName,
+          content: c.content,
+          contentEn: c.contentEn,
+          verified: c.verified,
+          timePosted: formatDistanceToNow(new Date(c.createdAt), {
+            addSuffix: true,
+          }),
+        }),
+      ),
+    );
+  }, [slug]);
+
+  useEffect(() => {
+    setLoadState("loading");
+    loadGuide();
+  }, [loadGuide]);
+
+  useEffect(() => {
+    if (loadState === "ok") loadComments();
+  }, [loadState, loadComments]);
+
+  async function submitComment() {
+    const text = userComment.trim();
+    if (!text) {
+      toast.error("Please write a comment first.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch(
+        `/api/guides/${encodeURIComponent(slug)}/comments`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            authorName: "ဧည့်သည်",
+            authorNameEn: "Guest",
+            content: text,
+            contentEn: text,
+            verified: false,
+          }),
+        },
+      );
+      if (!res.ok) throw new Error("Failed");
+      setUserComment("");
+      await loadComments();
+      toast.success("တင်သွင်းပြီး / Posted");
+    } catch {
+      toast.error("Could not post comment");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   const emojiReactions = [
     { emoji: "😠", label: "Very Bad", labelMM: "အရမ်းမကောင်း" },
@@ -61,6 +131,22 @@ export function DetailedGuide() {
     { emoji: "😊", label: "Good", labelMM: "ကောင်း" },
     { emoji: "😍", label: "Very Good", labelMM: "အရမ်းကောင်း" }
   ];
+
+  if (loadState === "loading" || !guide) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8">
+        <p className="text-lg text-gray-600">လမ်းညွှန်ဖတ်နေသည်… / Loading guide…</p>
+      </div>
+    );
+  }
+
+  if (loadState === "error") {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-8 gap-4">
+        <p className="text-lg text-gray-800">လမ်းညွှန်မတွေ့ပါ / Guide not found</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-24">
@@ -73,12 +159,24 @@ export function DetailedGuide() {
           <div>
             <h1 className="text-3xl font-bold tracking-wide">{guide.title}</h1>
             <p className="text-base opacity-90 mt-1">{guide.titleEn}</p>
+            <p className="text-sm opacity-80 mt-1">
+              ⭐ {guide.rating.toFixed(1)} · {slug}
+            </p>
           </div>
         </div>
       </header>
 
       {/* Single Column Vertical Scroll - NO TABS */}
       <div className="p-6 space-y-8">
+        <Card className="border-4 border-[#1B4332] bg-white">
+          <CardContent className="p-6">
+            <h2 className="text-xl font-bold text-[#1B4332] mb-2">
+              အကြံပြုချက် / Key advice
+            </h2>
+            <p className="text-lg text-gray-900 mb-2">{guide.advice}</p>
+            <p className="text-base text-gray-600">{guide.adviceEn}</p>
+          </CardContent>
+        </Card>
         
         {/* Section 1: Was This Useful? - Large Vote Buttons */}
         <Card className="border-4 border-[#16a34a] bg-[#f0fdf4]">
@@ -162,7 +260,7 @@ export function DetailedGuide() {
                 { icon: "🌱", days: "0-15", daysMM: "၀-၁၅", stage: "အပင်ငယ်ကာလ", stageEn: "Seedling Stage", tip: "ရေတစ်လက်မ ထားပါ (Keep 1 inch water)" },
                 { icon: "🌿", days: "15-30", daysMM: "၁၅-၃၀", stage: "အပင်ကြီးထွားကာလ", stageEn: "Vegetative Growth", tip: "ပထမမြေသြဇာပေးရန် (First fertilizer dose)" },
                 { icon: "🌾", days: "30-60", daysMM: "၃၀-၆၀", stage: "ပန်းပွင့်ကာလ", stageEn: "Flowering Stage", tip: "ရေနည်းနည်းထိန်းပါ (Keep shallow water)" },
-                { icon: "🌾", days: "60-90", daysMM: "၆၀-၉၀", stage: "ဆန်ရင့်ကာ��", stageEn: "Grain Filling", tip: "ရေဖြည်းဖြည်းလျှော့ပါ (Gradually reduce water)" },
+                { icon: "🌾", days: "60-90", daysMM: "၆၀-၉၀", stage: "ဆန်ရင့်ကာလ", stageEn: "Grain Filling", tip: "ရဖြည်းလျှော့ပါ (Gradually reduce water)" },
                 { icon: "🚜", days: "90-120", daysMM: "၉၀-၁၂၀", stage: "ရိတ်သိမ်းကာလ", stageEn: "Harvest Time", tip: "မြေခြောက်စေပါ (Dry the field)" }
               ].map((stage, index) => (
                 <div key={index} className="flex items-start gap-4 p-4 bg-[#f0fdf4] rounded-xl border-2 border-[#16a34a]">
@@ -322,8 +420,13 @@ export function DetailedGuide() {
               onChange={(e) => setUserComment(e.target.value)}
               className="min-h-[120px] text-lg border-4 border-gray-300"
             />
-            <Button className="w-full mt-4 h-16 bg-[#16a34a] hover:bg-[#15803d] text-xl font-bold">
-              တင်သွင်းမည် (Submit)
+            <Button
+              type="button"
+              disabled={submitting}
+              onClick={() => void submitComment()}
+              className="w-full mt-4 h-16 bg-[#16a34a] hover:bg-[#15803d] text-xl font-bold"
+            >
+              {submitting ? "တင်နေသည်…" : "တင်သွင်းမည် (Submit)"}
             </Button>
           </CardContent>
         </Card>

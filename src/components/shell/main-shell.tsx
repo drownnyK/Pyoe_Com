@@ -14,7 +14,7 @@ const navItems = [
 
 export function MainShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isGuide = pathname === "/paddy/guide";
+  const isGuide = pathname.startsWith("/paddy/guide");
 
   return (
     <div className="flex flex-col h-screen bg-[#f0fdf4]">

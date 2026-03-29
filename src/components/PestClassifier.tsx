@@ -27,21 +27,32 @@ export function PestClassifier() {
     // Simulate AI scanning
     setTimeout(() => {
       setScanning(false);
-      setResult({
+      const payload = {
         name: "Brown Planthopper",
         nameMM: "ပိုးညို (သွားကောင်)",
         confidence: 87,
         treatment: [
           "Apply Imidacloprid 17.8% SL",
           "Spray in the evening (4-6 PM)",
-          "Repeat after 7 days if needed"
+          "Repeat after 7 days if needed",
         ],
         treatmentMM: [
           "Imidacloprid 17.8% SL ဖြန်းပါ",
           "ညနေ ၄-၆ နာရီတွင် ဖြန်းပါ",
-          "လိုအပ်ရင် ၇ ရက်အကြာ ထပ်ဖြန်းပါ"
-        ]
-      });
+          "လိုအပ်ရင် ၇ ရက်အကြာ ထပ်ဖြန်းပါ",
+        ],
+      };
+      setResult(payload);
+      void fetch("/api/pests/scans", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pestName: payload.name,
+          pestNameMM: payload.nameMM,
+          confidence: payload.confidence,
+          treatment: { en: payload.treatment, mm: payload.treatmentMM },
+        }),
+      }).catch(() => {});
     }, 2500);
   };
 

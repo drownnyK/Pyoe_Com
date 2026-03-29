@@ -1,0 +1,122 @@
+// PyoeCom — PostgreSQL (use Supabase → Settings → Database → connection string as DATABASE_URL)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Mirrors Supabase auth user when you sync IDs; optional for anonymous demo data.
+model Profile {
+  id             String   @id @db.Uuid
+  email          String?
+  displayName    String?
+  displayNameEn  String?
+  isExpert       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  posts       CommunityPost[]
+  replies     CommunityReply[]
+  scans       PestScan[]
+  preferences NotificationPreference?
+}
+
+model PaddyGuide {
+  id         String   @id @default(cuid())
+  slug       String   @unique
+  title      String
+  titleEn    String
+  advice     String   @db.Text
+  adviceEn   String   @db.Text
+  paddyType  String
+  verified   Boolean  @default(false)
+  upvotes    Int      @default(0)
+  downvotes  Int      @default(0)
+  rating     Float    @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  comments GuideComment[]
+}
+
+model GuideComment {
+  id           String     @id @default(cuid())
+  guideId      String
+  guide        PaddyGuide @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  authorName   String
+  authorNameEn String
+  content      String     @db.Text
+  contentEn    String     @db.Text
+  verified     Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+}
+
+model CommunityPost {
+  id           String   @id @default(cuid())
+  authorId     String?  @db.Uuid
+  author       Profile? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  authorName   String
+  authorNameEn String
+  isExpert     Boolean  @default(false)
+  content      String   @db.Text
+  contentEn    String   @db.Text
+  upvotes      Int      @default(0)
+  downvotes    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  replies CommunityReply[]
+  votes   PostVote[]
+}
+
+model CommunityReply {
+  id           String          @id @default(cuid())
+  postId       String
+  post         CommunityPost   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId     String?         @db.Uuid
+  author       Profile?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  authorName   String
+  authorNameEn String
+  isExpert     Boolean         @default(false)
+  content      String          @db.Text
+  contentEn    String          @db.Text
+  upvotes      Int             @default(0)
+  downvotes    Int             @default(0)
+  createdAt    DateTime        @default(now())
+}
+
+/// Anonymous / device votes (pass stable id from localStorage in hackathon demos).
+model PostVote {
+  id          String          @id @default(cuid())
+  postId      String
+  post        CommunityPost   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  anonymousId String
+  value       Int
+
+  @@unique([postId, anonymousId])
+}
+
+model PestScan {
+  id          String   @id @default(cuid())
+  userId      String?  @db.Uuid
+  user        Profile? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  imageUrl    String?
+  pestName    String
+  pestNameMM  String
+  confidence  Int
+  treatment   Json
+  createdAt   DateTime @default(now())
+}
+
+model NotificationPreference {
+  userId             String  @id @db.Uuid
+  user               Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weatherAlerts      Boolean @default(true)
+  instructionUpdates Boolean @default(true)
+  climateAlerts      Boolean @default(true)
+  communityMentions  Boolean @default(false)
+  updatedAt          DateTime @updatedAt
+}

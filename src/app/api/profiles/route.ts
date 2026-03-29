@@ -1,4 +1,4 @@
-/*import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 
 /** Upsert a profile when Supabase Auth signs in (use auth user id as `id`). */
